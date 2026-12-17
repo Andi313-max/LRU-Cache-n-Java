@@ -16,7 +16,13 @@ Diagrami në Figma: [shiko këtu](https://www.figma.com/design/c70qc438xkjs6nViS
 - `src/LRUCache.java`: implementimi me `HashMap` dhe listë dyfishe.
 - `src/Node.java`: nyja e brendshme e listës.
 - `src/Main.java`: demonstrimi me kapacitet 3.
-- `test/LRUCacheTest.java`: testet automatike pa varësi të jashtme.
+- `src/FIFOCache.java` dhe `src/LinkedHashMapCache.java`: variantet e krahasimit.
+- `src/WorkloadGenerator.java`: kërkesat Zipf, uniform dhe skanim sekuencial me seed fiks.
+- `src/Benchmark.java`: matja e hit ratio dhe e kohës për kërkesë.
+- `test/LRUCacheTest.java` dhe `test/ComparisonTest.java`: testet automatike pa varësi të jashtme.
+- `data/`: 1000 kërkesat e para të çdo workload-i, si shembull.
+- `results/`: matjet e papërpunuara, përmbledhja dhe grafikët.
+- `scripts/plot.py`: vizatimi i grafikëve nga `results/summary.csv`.
 
 ## Kompilimi dhe ekzekutimi
 
@@ -24,9 +30,10 @@ Nevojitet JDK 8 ose më i ri, me `java` dhe `javac` në PATH.
 Nga dosja kryesore e projektit, në PowerShell ose terminal:
 
 ```sh
-javac -encoding UTF-8 -d out src/Cache.java src/Node.java src/LRUCache.java src/Main.java test/LRUCacheTest.java
+javac -encoding UTF-8 -d out src/*.java test/*.java
 java -cp out Main
 java -cp out LRUCacheTest
+java -cp out ComparisonTest
 ```
 
 Dalja e demonstrimit:
@@ -55,7 +62,37 @@ largon çelësin `2`, i cili ka mbetur pa u përdorur për kohën më të gjatë
 
 Testet mbulojnë cache-in bosh, rendin LRU, përditësimet, leximet pa rezultat,
 kapacitetin 1 dhe hyrjet e pavlefshme. Krahasimi me `LinkedHashMap` në rend aksesi
-verifikon edhe 50 000 operacione me seed fiks në pesë kapacitete.
+verifikon edhe 50 000 operacione me seed fiks në pesë kapacitete. `ComparisonTest`
+kontrollon FIFO-n, gjeneratorin dhe numërimin e hit-eve me shembuj të llogaritur me dorë.
 
-Krahasimi i performancës me FIFO dhe `LinkedHashMap`, gjeneratori i workload-eve
-dhe matjet eksperimentale mbeten punë e planifikuar.
+## Eksperimentet
+
+```sh
+java -Xms2g -Xmx2g -cp out Benchmark
+java -cp out WorkloadGenerator
+python scripts/plot.py
+```
+
+`Benchmark` zgjat rreth një minutë dhe mbishkruan `results/raw.csv` dhe
+`results/summary.csv`. `WorkloadGenerator` rikrijon shembujt në `data/`.
+Grafikët kërkojnë Python me `matplotlib`; kodi Java nuk ka varësi.
+
+Çdo workload ka 1 000 000 kërkesa mbi 100 000 çelësa (seed 2026, Zipf me s = 1,0).
+Një kërkesë është `get` dhe, kur çelësi mungon, `put`. Pas 5 kalimeve ngrohjeje të JVM-së,
+çdo kombinim matet 10 herë dhe raportohet mediana.
+
+![Hit ratio sipas kapacitetit](results/hit-ratio.png)
+
+![Koha mediane për kërkesë](results/time.png)
+
+Matur me JDK Temurin 25.0.5.1, AMD Ryzen 5 7235HS, 24 GB RAM, Windows 11:
+
+- **Zipf:** LRU ka hit ratio 1,7 deri në 4,1 pikë përqindjeje më të lartë se FIFO.
+- **Uniform:** LRU dhe FIFO janë praktikisht të barabarta, sepse nuk ka lokalitet kohor.
+- **Skanim sekuencial:** hit ratio është 0% për të gjitha, sepse çdo çelës largohet
+  para se të kërkohet përsëri.
+- **Koha:** `LRUCache` ka të njëjtin hit ratio si `LinkedHashMap`, por është 15 deri në 29%
+  më i ngadaltë. FIFO është më i shpejti në kapacitetin 50 000 te Zipf dhe uniform.
+
+Kohët varen nga pajisja dhe nuk përfshijnë ngarkimin e të dhënave pas një mungese.
+Hit ratio riprodhohet saktësisht me të njëjtin seed.
