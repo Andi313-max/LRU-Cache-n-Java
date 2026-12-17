@@ -16,6 +16,9 @@ public final class WorkloadGenerator {
     /** Key k is requested with probability proportional to 1 / (k + 1)^exponent. */
     public static int[] zipf(int requests, int keySpace, double exponent, long seed) {
         validate(requests, keySpace);
+        if (!Double.isFinite(exponent) || exponent < 0) {
+            throw new IllegalArgumentException("Zipf exponent must be finite and non-negative");
+        }
         double[] cumulative = new double[keySpace];
         double sum = 0;
         for (int key = 0; key < keySpace; key++) {

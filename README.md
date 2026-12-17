@@ -9,7 +9,26 @@ Projekt grupor, Algoritme të Avancuara dhe Struktura të Dhënash.
 - Andi Ruci
 
 ## Arkitektura
-Diagrami në Figma: [shiko këtu](https://www.figma.com/design/c70qc438xkjs6nViSHN4NV/Untitled?node-id=0-1&t=oAdKXgUqfyAI5aTh-1)
+
+```mermaid
+flowchart LR
+    Demo[Main] --> API[Cache]
+    Bench[Benchmark] --> API
+    Generator[WorkloadGenerator] --> Bench
+    API --> LRU[LRUCache]
+    API --> Linked[LinkedHashMapCache]
+    API --> FIFO[FIFOCache]
+    LRU --> Map[HashMap i çelësave]
+    LRU --> List[Listë dyfishe e nyjeve]
+```
+
+[Skica e projektit në Figma](https://www.figma.com/design/c70qc438xkjs6nViSHN4NV/Untitled?node-id=0-1&t=oAdKXgUqfyAI5aTh-1)
+
+## Dokumentet e dorëzimit
+
+- [Raporti i projektit](Dokumentimi_LRU_Cache%20%282%29.docx)
+- [Prezantimi për mbrojtje](Prezantimi_LRU_Cache.pptx)
+- [Regjistri i kontributeve](KONTRIBUTET.md)
 
 ## Struktura
 - `src/Cache.java`: ndërfaqja (`get`, `put`, `size`).
@@ -29,7 +48,7 @@ Diagrami në Figma: [shiko këtu](https://www.figma.com/design/c70qc438xkjs6nViS
 Nevojitet JDK 8 ose më i ri, me `java` dhe `javac` në PATH.
 Nga dosja kryesore e projektit, në PowerShell ose terminal:
 
-```sh
+```powershell
 javac -encoding UTF-8 -d out src/*.java test/*.java
 java -cp out Main
 java -cp out LRUCacheTest
@@ -50,14 +69,14 @@ largon çelësin `2`, i cili ka mbetur pa u përdorur për kohën më të gjatë
 
 ## Kontrata dhe kufizimet
 
-- Ky version përdor çelësa `int` jo-negativë dhe vlera `int`, sipas skenarëve
-  të dokumentimit. Ndërfaqja gjenerike `Cache<K,V>` mbetet për zgjerim të mëvonshëm.
+- Ndërfaqja `Cache` përdor çelësa `int` jo-negativë dhe vlera `int`.
 - Kapaciteti duhet të jetë pozitiv; kapaciteti i pavlefshëm ose çelësi negativ
   shkakton `IllegalArgumentException`.
 - `get` kthen `-1` kur çelësi mungon. Edhe vlera `-1` mund të ruhet, prandaj vetëm
   rezultati i `get` nuk e dallon atë nga një mungesë.
-- Leximi i suksesshëm dhe çdo `put` e vendosin hyrjen në krye të listës.
-  Përditësimi i një çelësi ekzistues nuk e rrit madhësinë.
+- Në variantet LRU, leximi i suksesshëm dhe çdo `put` e shënojnë hyrjen si të
+  përdorurën më së fundi. Në FIFO, rendi përcaktohet nga futja fillestare.
+  Përditësimi i një çelësi ekzistues ruan madhësinë në të tria variantet.
 - Cache-i përdoret nga një thread, ruhet vetëm në memorie dhe zë O(kapacitet) hapësirë.
 
 Testet mbulojnë cache-in bosh, rendin LRU, përditësimet, leximet pa rezultat,
@@ -67,9 +86,10 @@ kontrollon FIFO-n, gjeneratorin dhe numërimin e hit-eve me shembuj të llogarit
 
 ## Eksperimentet
 
-```sh
+```powershell
 java -Xms2g -Xmx2g -cp out Benchmark
 java -cp out WorkloadGenerator
+python -m pip install matplotlib
 python scripts/plot.py
 ```
 
@@ -78,14 +98,17 @@ python scripts/plot.py
 Grafikët kërkojnë Python me `matplotlib`; kodi Java nuk ka varësi.
 
 Çdo workload ka 1 000 000 kërkesa mbi 100 000 çelësa (seed 2026, Zipf me s = 1,0).
+Kapacitetet janë 100, 1 000, 10 000 dhe 50 000 hyrje.
 Një kërkesë është `get` dhe, kur çelësi mungon, `put`. Pas 5 kalimeve ngrohjeje të JVM-së,
-çdo kombinim matet 10 herë dhe raportohet mediana.
+çdo kombinim matet 10 herë me një cache bosh. `raw.csv` ruan 360 matjet.
+`summary.csv` ruan hit ratio, medianën, minimumin dhe maksimumin për 36 kombinimet.
 
 ![Hit ratio sipas kapacitetit](results/hit-ratio.png)
 
 ![Koha mediane për kërkesë](results/time.png)
 
-Matur me JDK Temurin 25.0.5.1, AMD Ryzen 5 7235HS, 24 GB RAM, Windows 11:
+Matjet e ruajtura në commit-in `ef75eb3` u morën me JDK Temurin 25.0.5.1,
+AMD Ryzen 5 7235HS, 24 GB RAM dhe Windows 11.
 
 - **Zipf:** LRU ka hit ratio 1,7 deri në 4,1 pikë përqindjeje më të lartë se FIFO.
 - **Uniform:** LRU dhe FIFO janë praktikisht të barabarta, sepse nuk ka lokalitet kohor.

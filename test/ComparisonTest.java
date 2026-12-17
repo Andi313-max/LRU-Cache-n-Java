@@ -69,6 +69,9 @@ public final class ComparisonTest {
         }
         check(Arrays.equals(new int[] {0, 1, 2, 0, 1}, WorkloadGenerator.scan(5, 3)), "scan order");
         rejects(() -> WorkloadGenerator.uniform(1, 0, 7), "empty key space");
+        rejects(() -> WorkloadGenerator.zipf(1, 3, Double.NaN, 7), "undefined Zipf exponent");
+        rejects(() -> WorkloadGenerator.zipf(1, 3, Double.POSITIVE_INFINITY, 7), "infinite Zipf exponent");
+        rejects(() -> WorkloadGenerator.zipf(1, 3, -1, 7), "negative Zipf exponent");
     }
 
     private static void zipfMatchesTheoreticalFrequency() {

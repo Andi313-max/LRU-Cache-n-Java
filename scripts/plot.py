@@ -1,5 +1,6 @@
 """Draws results/hit-ratio.png and results/time.png from results/summary.csv."""
 import csv
+from math import ceil
 from pathlib import Path
 
 import matplotlib
@@ -16,7 +17,7 @@ plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 10
                      "text.color": INK, "axes.labelcolor": MUTED,
                      "xtick.color": MUTED, "ytick.color": MUTED})
 
-with open(RESULTS / "summary.csv", newline="") as file:
+with open(RESULTS / "summary.csv", newline="", encoding="utf-8") as file:
     rows = list(csv.DictReader(file))
 
 
@@ -47,12 +48,14 @@ def draw(column, scale, series, title, ylabel, top, filename):
                ncols=3, frameon=False)
     fig.tight_layout(rect=(0, 0, 1, 0.89), w_pad=2.5)
     fig.savefig(RESULTS / filename, dpi=180)
+    plt.close(fig)
 
 
 # Both LRU variants have identical hit ratios, so one line stands for both.
 draw("hit_ratio", 100,
      {"LRUCache": ("LRU (LRUCache = LinkedHashMap)", 4, 10), "FIFO": ("FIFO", 2, 7)},
      "Hit ratio sipas kapacitetit", "Hit ratio (%)", 100, "hit-ratio.png")
+time_top = max(25, 25 * ceil(max(float(row["median_ns"]) for row in rows) * 1.05 / 25))
 draw("median_ns", 1,
      {"LRUCache": ("LRUCache", 2, 8), "LinkedHashMap": ("LinkedHashMap", 2, 8), "FIFO": ("FIFO", 2, 8)},
-     "Koha mediane për kërkesë", "ns për kërkesë", 150, "time.png")
+     "Koha mediane për kërkesë", "ns për kërkesë", time_top, "time.png")
