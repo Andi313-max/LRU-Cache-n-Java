@@ -26,8 +26,7 @@ flowchart LR
 
 ## Dokumentet e dorëzimit
 
-- [Raporti i projektit](Dokumentimi_LRU_Cache%20%282%29.docx)
-- [Prezantimi për mbrojtje](Prezantimi_LRU_Cache.pptx)
+- [Raporti i projektit](Raporti_LRU_Cache.docx)
 - [Regjistri i kontributeve](KONTRIBUTET.md)
 
 ## Struktura
